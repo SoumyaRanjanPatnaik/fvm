@@ -8,7 +8,7 @@ restore: |
   workshop remove || true
 
 execute: |
-  workshop exec -- bash -lc 'command -v fvm && fvm --version'
+  test "$(workshop exec -- bash -lc 'fvm --version')" = "$EXPECTED_VERSION"
 
 debug: |
   workshop tasks

@@ -13,5 +13,6 @@ suites:
   main/:
     summary: Test SDK inside workshops with different bases
     environment:
+      EXPECTED_VERSION: '$(HOST: cat "`git rev-parse --show-toplevel`/VERSION")'
       BASE/jammy: ubuntu@22.04
       BASE/noble: ubuntu@24.04

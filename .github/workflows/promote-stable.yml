@@ -1,0 +1,33 @@
+name: Promote SDK revisions to stable
+
+on:
+  workflow_dispatch:
+    inputs:
+      jammy_revision:
+        description: Tested latest/edge revision for Ubuntu 22.04
+        required: true
+        type: string
+      noble_revision:
+        description: Tested latest/edge revision for Ubuntu 24.04
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install SDKcraft
+        run: sudo snap install sdkcraft --edge --classic
+      - name: Promote existing revisions
+        env:
+          SDKCRAFT_STORE_CREDENTIALS: ${{ secrets.SDKCRAFT_STORE_CREDENTIALS_PROD }}
+          JAMMY_REVISION: ${{ inputs.jammy_revision }}
+          NOBLE_REVISION: ${{ inputs.noble_revision }}
+        run: |
+          set -eu
+          [[ "$JAMMY_REVISION" =~ ^[1-9][0-9]*$ && "$NOBLE_REVISION" =~ ^[1-9][0-9]*$ ]]
+          sdkcraft release fvm "$JAMMY_REVISION" latest/stable
+          sdkcraft release fvm "$NOBLE_REVISION" latest/stable

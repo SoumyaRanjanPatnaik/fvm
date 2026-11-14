@@ -1,0 +1,52 @@
+# Releases created with GITHUB_TOKEN do not trigger release events. The build
+# workflow publishes those directly; this handles independently created releases.
+name: Publish GitHub release to edge
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: GitHub release tag to publish
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.validate.outputs.tag }}
+    steps:
+      - id: validate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          set -eu
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq 'select(.draft == false and .prerelease == false) | .tag_name' | grep -Fx "$TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ steps.validate.outputs.tag }}
+      - env:
+          TAG: ${{ steps.validate.outputs.tag }}
+        run: test "v$(cat VERSION)" = "$TAG"
+
+  publish-edge:
+    needs: validate
+    uses: canonical/sdkcraft-actions/.github/workflows/upload.yml@main
+    with:
+      ref: ${{ needs.validate.outputs.tag }}
+      runs-on: '["ubuntu-24.04"]'
+      platforms: '["ubuntu@22.04:amd64","ubuntu@24.04:amd64"]'
+      platform-flag: "--platform"
+      track: latest
+      risk: edge
+      run-tests: true
+    secrets:
+      SDKCRAFT_STORE_CREDENTIALS: ${{ secrets.SDKCRAFT_STORE_CREDENTIALS_PROD }}

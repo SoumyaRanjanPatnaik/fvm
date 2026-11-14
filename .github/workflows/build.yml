@@ -1,0 +1,72 @@
+# Based on canonical/template-sdk's reusable SDK build workflow.
+name: Build and test SDK
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  updater-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+
+  build:
+    uses: canonical/sdkcraft-actions/.github/workflows/build.yml@main
+    with:
+      runs-on: '["ubuntu-24.04"]'
+      run-tests: true
+
+  create-release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [updater-tests, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      created: ${{ steps.release.outputs.created }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          version=$(cat VERSION)
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo 'created=false' >> "$GITHUB_OUTPUT"
+          else
+            if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+              echo "Tag $tag already exists without a release" >&2
+              exit 1
+            fi
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
+            echo 'created=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  publish-edge:
+    if: needs.create-release.outputs.created == 'true'
+    needs: create-release
+    uses: canonical/sdkcraft-actions/.github/workflows/upload.yml@main
+    with:
+      ref: ${{ github.sha }}
+      runs-on: '["ubuntu-24.04"]'
+      platforms: '["ubuntu@22.04:amd64","ubuntu@24.04:amd64"]'
+      platform-flag: "--platform"
+      track: latest
+      risk: edge
+    secrets:
+      SDKCRAFT_STORE_CREDENTIALS: ${{ secrets.SDKCRAFT_STORE_CREDENTIALS_PROD }}

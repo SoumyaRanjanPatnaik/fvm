@@ -1,5 +1,5 @@
 name: fvm
-version: "4.3.2"
+adopt-info: fvm
 summary: Flutter Version Manager
 description: |
   FVM streamlines Flutter version management. It allows per-project SDK
@@ -13,10 +13,16 @@ platforms: # The platforms this SDK should be built on and run on
 parts:
   fvm:
     plugin: dump
-    # Ubuntu amd64 uses the upstream Linux x64 glibc build.
-    source: https://github.com/btwld/fvm/releases/download/${CRAFT_PROJECT_VERSION}/fvm-${CRAFT_PROJECT_VERSION}-linux-x64.tar.gz
-    source-type: tar
-    source-checksum: sha256/17dfced05f5b0cb32398dadd0691acc2bc458e8c4b0045a781cd5aa6c85f6ecb
+    source: .
+    build-packages: [ca-certificates, curl]
+    override-pull: |
+      VERSION=$(cat "$CRAFT_PROJECT_DIR/VERSION")
+      craftctl set version="$VERSION"
+      # Ubuntu amd64 uses the upstream Linux x64 glibc build.
+      curl -fsSL "https://github.com/btwld/fvm/releases/download/${VERSION}/fvm-${VERSION}-linux-x64.tar.gz" -o fvm.tar.gz
+      echo "17dfced05f5b0cb32398dadd0691acc2bc458e8c4b0045a781cd5aa6c85f6ecb  fvm.tar.gz" | sha256sum -c -
+      tar -xzf fvm.tar.gz --strip-components=1 -C "$CRAFT_PART_SRC"
+      rm fvm.tar.gz
     organize:
       fvm: bin/fvm
       src: bin/src

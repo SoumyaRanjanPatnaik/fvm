@@ -3,6 +3,7 @@
 /parts/
 /stage/
 /prime/
+__pycache__/
 
 # Local Workshop and OpenCode state
 /.workshop.lock
