@@ -4,6 +4,7 @@
 /stage/
 /prime/
 __pycache__/
+/tests/.spread-reuse.yaml
 
 # Local Workshop and OpenCode state
 /.workshop.lock
