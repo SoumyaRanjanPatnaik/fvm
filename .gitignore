@@ -1,0 +1,9 @@
+# SDKcraft build outputs
+/*.sdk
+/parts/
+/stage/
+/prime/
+
+# Local Workshop and OpenCode state
+/.workshop.lock
+/.opencode/

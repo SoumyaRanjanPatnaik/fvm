@@ -1,0 +1,22 @@
+name: fvm
+version: "4.3.2"
+summary: Flutter Version Manager
+description: |
+  FVM streamlines Flutter version management. It allows per-project SDK
+  versions, ensuring consistent app builds and easier testing of new releases,
+  thereby boosting the efficiency of your Flutter project tasks.
+license: MIT
+platforms: # The platforms this SDK should be built on and run on
+  ubuntu@22.04:amd64:
+  ubuntu@24.04:amd64:
+
+parts:
+  fvm:
+    plugin: dump
+    # Ubuntu amd64 uses the upstream Linux x64 glibc build.
+    source: https://github.com/btwld/fvm/releases/download/${CRAFT_PROJECT_VERSION}/fvm-${CRAFT_PROJECT_VERSION}-linux-x64.tar.gz
+    source-type: tar
+    source-checksum: sha256/17dfced05f5b0cb32398dadd0691acc2bc458e8c4b0045a781cd5aa6c85f6ecb
+    organize:
+      fvm: bin/fvm
+      src: bin/src

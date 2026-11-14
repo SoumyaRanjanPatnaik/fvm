@@ -1,0 +1,4 @@
+name: fvm-try
+base: ubuntu@24.04
+sdks:
+  - name: try-fvm

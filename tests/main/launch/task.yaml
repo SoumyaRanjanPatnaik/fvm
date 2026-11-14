@@ -1,0 +1,14 @@
+summary: Launch workshop with fvm SDK
+
+prepare: |
+  envsubst '${BASE}' <workshop.yaml.in >workshop.yaml
+  workshop launch
+
+restore: |
+  workshop remove || true
+
+execute: |
+  workshop exec -- bash -lc 'command -v fvm && fvm --version'
+
+debug: |
+  workshop tasks

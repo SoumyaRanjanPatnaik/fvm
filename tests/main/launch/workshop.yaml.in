@@ -1,0 +1,4 @@
+name: test-fvm
+base: ${BASE}
+sdks:
+  - name: try-fvm
