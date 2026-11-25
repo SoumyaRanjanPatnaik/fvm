@@ -28,9 +28,10 @@ packages the release archive directly rather than running the installer.
 GitHub Actions runs the SDKcraft build and Spread tests on pushes and pull
 requests using Canonical's shared SDK workflows. A daily check opens a pull
 request when a new stable FVM release is available, updating `VERSION` and
-the Linux x64 archive checksum together. After a version update is merged to
-`main` and tests pass, CI creates a `v<VERSION>` GitHub release and publishes
-both Ubuntu platform builds to `latest/edge`.
+the Linux x64 archive checksum together, and dispatches the build workflow
+against the update branch so its tests run before merge. After a version
+update is merged to `main` and tests pass, CI creates a `v<VERSION>` GitHub
+release and publishes both Ubuntu platform builds to `latest/edge`.
 
 Independently published GitHub releases also trigger an edge upload. To retry
 an upload, run **Publish GitHub release to edge** with the release tag. To
@@ -42,8 +43,9 @@ Repository setup:
 
 - Register the `fvm` name in the production SDK Store and add exported
   SDKcraft credentials as the `SDKCRAFT_STORE_CREDENTIALS_PROD` Actions secret.
-- Add an `AUTOMATION_TOKEN` Actions secret with a GitHub token permitted to
-  read and write repository contents and pull requests. It allows update PRs
-  to trigger CI. Allow Actions to create pull requests in repository settings.
+- Allow GitHub Actions to create pull requests in repository settings. The
+  updater uses the built-in `GITHUB_TOKEN`; because pull requests opened with
+  that token do not trigger workflows automatically, the updater dispatches
+  the build workflow against the update branch instead.
 - The GitHub-hosted x64 runner needs LXD nested-VM support and sufficient disk
   space for SDKcraft and Spread. Verify this on the first Actions run.

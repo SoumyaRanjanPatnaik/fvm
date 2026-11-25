@@ -11,10 +11,12 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          token: ${{ secrets.AUTOMATION_TOKEN }}
       - name: Update version and checksum
         env:
           GH_TOKEN: ${{ github.token }}
@@ -22,9 +24,11 @@ jobs:
           gh api repos/btwld/fvm/releases/latest > "$RUNNER_TEMP/fvm-release.json"
           python3 .github/scripts/update-fvm.py "$RUNNER_TEMP/fvm-release.json"
       - name: Create update pull request
+        id: pull-request
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
         with:
-          token: ${{ secrets.AUTOMATION_TOKEN }}
+          token: ${{ github.token }}
+          base: ${{ github.event.repository.default_branch }}
           branch: automation/update-fvm
           delete-branch: true
           commit-message: Update FVM to latest release
@@ -33,3 +37,10 @@ jobs:
           add-paths: |
             VERSION
             sdkcraft.yaml
+      # Pull requests opened with GITHUB_TOKEN do not trigger workflows, so run
+      # the build workflow against the update branch explicitly.
+      - name: Test the update branch
+        if: steps.pull-request.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build.yml --ref "${{ steps.pull-request.outputs.pull-request-branch }}"
